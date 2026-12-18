@@ -485,6 +485,12 @@ jobs:
       - name: Restore the workflow's own scripts
         if: always()
         run: git checkout -- scripts results_public.pem
+      # The app's crash reports, so a crash can be symbolicated off the runner (encrypted with the results).
+      - name: Keep crash reports
+        if: always()
+        run: |
+          mkdir -p "results/${{ matrix.persona }}/crashes"
+          find ~/Library/Logs/DiagnosticReports -name '*.ips' -mmin -120 -exec cp {} "results/${{ matrix.persona }}/crashes/" \; 2>/dev/null || true
       - name: Encrypt results
         if: always()
         run: bash scripts/encrypt_results.sh "${{ matrix.persona }}"
