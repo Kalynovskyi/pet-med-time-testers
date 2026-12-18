@@ -403,7 +403,14 @@ jobs:
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
       - name: Tools (AXe, Pillow, Claude Code)
         run: |
-          brew install -q cameroncooke/axe/axe
+          # AXe 2.3.0 refuses agent taps ("The input was refused"): pin 2.2.0, as its Homebrew formula installs it
+          curl -fsSL -o axe.tgz https://github.com/cameroncooke/AXe/releases/download/v2.2.0/AXe-macOS-homebrew-v2.2.0.tar.gz
+          echo "66a8696752fe14266a111a231510ac233ce113ba39585aecf945b1e93ee899c1  axe.tgz" | shasum -a 256 -c -
+          mkdir -p "$RUNNER_TEMP/axe" && tar xzf axe.tgz -C "$RUNNER_TEMP/axe" && rm axe.tgz
+          AXE=$(dirname "$(find "$RUNNER_TEMP/axe" -maxdepth 2 -type f -name axe | head -1)")   # top level or one folder down
+          codesign --force --sign - --timestamp=none "$AXE/Frameworks/FBControlCore.framework" "$AXE/Frameworks/FBSimulatorControl.framework" "$AXE/axe"
+          "$AXE/axe" --version
+          echo "$AXE" >> "$GITHUB_PATH"
           python3 -m pip install -q --break-system-packages pillow
           npm install -g --silent @anthropic-ai/claude-code
 
